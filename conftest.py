@@ -15,6 +15,7 @@ import pytest
 from api.auth_api import AuthApi
 from api.user_api import UserApi
 from api.dept_api import DeptApi
+from api.role_api import RoleApi
 
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
@@ -94,3 +95,36 @@ def create_dept(dept_api):
 
     for dept_id in reversed(created_ids):
         dept_api.delete(dept_id)
+@pytest.fixture
+def role_api(token):
+    """带 token 的角色接口客户端"""
+    return RoleApi(token)
+
+
+@pytest.fixture
+def create_role(role_api):
+    """造一个测试角色，返回 (角色 id, 名称, code)；用例结束自动删除"""
+    created_ids = []
+
+    def _create(**overrides):
+        suffix = int(time.time() * 1000) % 100000000
+        payload = {
+            "name": f"测试角色{suffix}",
+            "code": f"test_role_{suffix}",
+            "sort": 100,
+            "status": 0,
+            "remark": "自动化测试创建",
+        }
+        payload.update(overrides)
+
+        body = role_api.create(payload).json()
+        assert body["code"] == 0, f"造角色失败，返回：{body}"
+
+        role_id = body["data"]
+        created_ids.append(role_id)
+        return role_id, payload["name"], payload["code"]
+
+    yield _create
+
+    for role_id in reversed(created_ids):
+        role_api.delete(role_id)
