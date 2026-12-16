@@ -3,6 +3,8 @@
 """
 
 from api.dept_api import DeptApi
+from db import query_one
+
 
 
 # ============ 创建部门 POST /create ============
@@ -18,6 +20,17 @@ def test_create_dept_success(dept_api, create_dept):
     assert detail["data"]["parentId"] == 0
     assert detail["data"]["sort"] == 1
     assert detail["data"]["status"] == 0
+    # 第 4 层：直查数据库，确认真的落库
+    row = query_one(
+        "SELECT name, sort, status, CAST(deleted AS UNSIGNED) AS deleted "
+        "FROM system_dept WHERE id = %s",
+        (dept_id,),
+    )
+    assert row is not None, f"数据库里查不到部门 {dept_id}"
+    assert row["name"] == name
+    assert row["sort"] == 1
+    assert row["status"] == 0
+    assert row["deleted"] == 0, f"新部门 deleted 应为 0：{row}"
 
 
 def test_create_dept_name_empty(dept_api):
@@ -80,6 +93,11 @@ def test_update_dept_success(dept_api, create_dept):
     detail = dept_api.get(dept_id).json()
     assert detail["data"]["name"] == new_name
     assert detail["data"]["sort"] == 2
+    row = query_one("SELECT name, sort FROM system_dept WHERE id = %s", (dept_id,))
+    assert row is not None
+    assert row["name"] == new_name
+    assert row["sort"] == 2
+
 
 
 def test_update_dept_not_exist(dept_api):
@@ -105,6 +123,14 @@ def test_delete_dept_success(dept_api, create_dept):
 
     detail = dept_api.get(dept_id).json()
     assert detail["data"] is None, f"删除后居然还能查到：{detail}"
+    # 逻辑删除：这行记录还在，deleted 变成 1
+    row = query_one(
+        "SELECT CAST(deleted AS UNSIGNED) AS deleted FROM system_dept WHERE id = %s",
+        (dept_id,),
+    )
+    assert row is not None, f"逻辑删除后数据库里那行应该还在：{dept_id}"
+    assert row["deleted"] == 1, f"数据库里没有被逻辑删除：{row}"
+
 
 
 def test_delete_dept_with_children(dept_api, create_dept):
