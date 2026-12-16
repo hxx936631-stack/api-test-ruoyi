@@ -1,0 +1,96 @@
+"""
+全局配置与公共 fixture
+
+请求怎么发交给 api/ 层，这里只负责"准备数据、准备客户端"
+- token：整个会话只登录一次
+- user_api：带 token 的用户接口客户端
+- create_user：造测试用户，用例结束自动删除
+"""
+
+import os
+import time
+
+import pytest
+
+from api.auth_api import AuthApi
+from api.user_api import UserApi
+from api.dept_api import DeptApi
+
+
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+
+
+@pytest.fixture(scope="session")
+def token():
+    """登录一次，整个会话共用"""
+    resp = AuthApi().login(ADMIN_USERNAME, ADMIN_PASSWORD)
+    body = resp.json()
+    assert body["code"] == 0, f"登录失败，返回：{body}"
+    return body["data"]["accessToken"]
+
+
+@pytest.fixture
+def user_api(token):
+    """带 token 的用户接口客户端，用例里直接 user_api.update(...)"""
+    return UserApi(token)
+
+
+@pytest.fixture
+def create_user(user_api):
+    """造一个测试用户，返回 (用户 id, 用户名)；用例结束自动删除"""
+    created_ids = []
+
+    def _create(**overrides):
+        username = f"at{int(time.time() * 1000) % 100000000}"
+        payload = {
+            "username": username,
+            "password": "123456",
+            "nickname": "自动测试用户",
+            "sex": 1,
+        }
+        payload.update(overrides)
+
+        body = user_api.create(payload).json()
+        assert body["code"] == 0, f"造数据失败，返回：{body}"
+
+        user_id = body["data"]
+        created_ids.append(user_id)
+        return user_id, username
+
+    yield _create
+
+    for user_id in created_ids:
+        user_api.delete(user_id)
+@pytest.fixture
+def dept_api(token):
+    """带 token 的部门接口客户端"""
+    return DeptApi(token)
+
+
+@pytest.fixture
+def create_dept(dept_api):
+    """造一个测试部门，返回 (部门 id, 名称)；用例结束自动删除（倒序，先删子部门）"""
+    created_ids = []
+
+    def _create(**overrides):
+        name = f"测试部门{int(time.time() * 1000) % 100000000}"
+        payload = {
+            "name": name,
+            "parentId": 0,     # 0 = 顶级部门
+            "sort": 1,
+            "status": 0,       # 0 = 开启
+        }
+        payload.update(overrides)
+
+        body = dept_api.create(payload).json()
+        assert body["code"] == 0, f"造部门失败，返回：{body}"
+
+        dept_id = body["data"]
+        created_ids.append(dept_id)
+        return dept_id, payload["name"]
+
+    yield _create
+
+    for dept_id in reversed(created_ids):
+        dept_api.delete(dept_id)
