@@ -16,6 +16,7 @@ from api.auth_api import AuthApi
 from api.user_api import UserApi
 from api.dept_api import DeptApi
 from api.role_api import RoleApi
+from api.menu_api import MenuApi
 
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
@@ -128,3 +129,39 @@ def create_role(role_api):
 
     for role_id in reversed(created_ids):
         role_api.delete(role_id)
+@pytest.fixture
+def menu_api(token):
+    """带 token 的菜单接口客户端"""
+    return MenuApi(token)
+
+
+@pytest.fixture
+def create_menu(menu_api):
+    """造一个测试菜单，返回 (菜单 id, 名称)；用例结束自动删除（倒序，先删子菜单）"""
+    created_ids = []
+
+    def _create(**overrides):
+        suffix = int(time.time() * 1000) % 100000000
+        payload = {
+            "name": f"测试菜单{suffix}",
+            "type": 2,             # 2 = 菜单
+            "parentId": 0,          # 0 = 顶级菜单
+            "sort": 90,
+            "status": 0,            # 0 = 开启
+            "path": f"test_menu_{suffix}",
+            "component": "test/menu/index",
+            "permission": f"test:menu:{suffix}",
+        }
+        payload.update(overrides)
+
+        body = menu_api.create(payload).json()
+        assert body["code"] == 0, f"造菜单失败，返回：{body}"
+
+        menu_id = body["data"]
+        created_ids.append(menu_id)
+        return menu_id, payload["name"]
+
+    yield _create
+
+    for menu_id in reversed(created_ids):
+        menu_api.delete(menu_id)
