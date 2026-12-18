@@ -19,7 +19,7 @@ api-test-ruoyi/
 │   ├── role_api.py    角色接口
 │   └── menu_api.py    菜单接口
 ├── test_login.py      认证（登录）接口用例（30 条）
-├── test_user.py       用户接口用例（4 条）
+├── test_user.py       用户接口用例（39 条）
 ├── test_dept.py       部门接口用例（15 条）
 ├── test_role.py       角色接口用例（18 条）
 ├── test_menu.py       菜单接口用例（16 条）
@@ -76,12 +76,12 @@ $env:BASE_URL="http://test.xxx.com"; pytest
 8. **业务规则校验** —— 除参数校验（非空、长度）外，用例还覆盖了业务层规则：部门同父级重名、父部门不存在、有子部门不能删；角色名称/标识重复、标识不能为 `super_admin`、系统内置角色（type=1）不可改删
 9. **鉴权判断** —— 是否免登录看有没有 `@PermitAll` 或是否在 `permit-all_urls` 白名单（如角色精简列表并不免登录，不带 token 返回 401）
 
-## 用例覆盖（共 83 条）
+## 用例覆盖（共 118 条）
 
 | 文件 | 模块 | 条数 | 覆盖内容 |
 |---|---|---|---|
 | test_login.py | 认证 | 30 | login 12（成功+返回 token 字段 / token 可访问受保护接口 / 密码错误 / 账号不存在 / 空账号 / 空密码 / 账号 31 位 / 账号 3 位 / 非法字符 / 密码 17 位 / 新建用户登录成功 / 新建用户错密码）；register 6（成功+查库 / 重复账号 / 昵称空 / 密码过短 / 非法账号 / 注册后可登录）；logout 3（登出成功 / 登出后旧 token 返回 401 / 未登录调用不报错）；refresh-token 4（刷新成功 / 新 token 可用 / 无效 refreshToken / 缺失参数）；get-permission-info 3（管理员信息与角色权限 / 无 token 401 / 伪造 token 401）；扫码 2（生成二维码 / 未扫码轮询 status=0）。注：sms-login、send-sms-code、reset-password、social-login、social-auth-redirect、confirm-qrcode 依赖短信/社交/扫码 App 配置，本地未覆盖 |
-| test_user.py | 用户 | 4 | 改昵称成功+回查 / 昵称 31 字超长 / 修改不存在用户 / 不带 token |
+| test_user.py | 用户 | 39 | create 7（成功+回查+查库 / 带部门创建 / 用户名重复 / 用户名非法字符 / 密码过短 / 手机号格式 / 不带 token）；update 4（改昵称成功+回查 / 昵称 31 字 / 不存在 / 不带 token）；update-status 4（停用后接口+查库 status=1 且登录提示禁用 / 停用后再启用可登录 / 不存在 / 管理员 id=1 不能禁用）；update-password 3（重置后旧密码失效新密码可登录 / 密码过短 / 不存在）；delete 5（成功+回查+查库 deleted=1+无法登录 / 不存在 / 管理员 id=1 不能删 / 批量删 2 个 / 不带 token 401）；查询 8（get 成功 / get 不存在 data 为 null / get-simple 精简字段 / page 按用户名 / page 按状态过滤 / page 不带 token 401 / list 按 ids / simple-list+list-all-simple+list-by-nickname）；profile 6（admin 个人信息 / 无 token 401 / 改昵称性别成功+回查+查库 / 无 token 401 / 旧密码错误 / 改密成功新旧密码验证）；导出 2（export-excel 与 get-import-template 返回合法 xlsx 文件流）。注：import 导入接口依赖上传文件未覆盖 |
 | test_dept.py | 部门 | 15 | create 6（成功+回查+查库 / 名称为空 / 名称 31 字 / 父部门不存在 / 同级重名 / 不带 token）；update 2（成功+回查+查库 / 不存在）；delete 3（成功+回查+查库 deleted=1 / 有子部门不能删 / 不存在）；delete-list 1（批量删 2 个+回查）；get 2（存在 / 不存在时 data 为 null）；list 1（按名称模糊查） |
 | test_role.py | 角色 | 18 | create 7（成功+回查+查库 type=2 / 名称为空 / 名称 31 字 / code 为 super_admin / 名称重复 / code 重复 / 不带 token）；update 3（成功+回查+查库 / 不存在 / 系统内置角色 id=1 不可改）；delete 4（成功+回查+查库 deleted=1 / 不存在 / 系统内置角色 id=1 不可删 / 批量删 2 个+回查）；get 2（存在 / 不存在 data 为 null）；page 1（按名称查）；simple-list 1（只含开启状态角色） |
 | test_menu.py | 菜单 | 16 | create 5（成功+回查+查库 / 名称为空 / 父菜单不存在 / 子菜单创建 parentId 正确 / 不带 token）；update 3（成功+回查+查库 / 不存在 / 把自己设为父菜单）；delete 4（成功+回查+查库 deleted=1 / 不存在 / 有子菜单不能删 / 批量删 2 个+回查）；get 2（存在 / 不存在 data 为 null）；list 1（按名称查 + 按状态过滤）；simple-list 1（list-all-simple 与 simple-list 都包含新建启用菜单） |
@@ -95,5 +95,5 @@ $env:BASE_URL="http://test.xxx.com"; pytest
 - [x] 建 git 仓库，按功能分批提交（`22ae386` 初始化 / `dee34d7` 数据库校验 / `27a0d30` README / `f723202` 角色模块）
 - [x] 用例扩充到菜单模块（16 条）
 - [x] 接入 `pytest-html` 报告、推 GitHub 远端
-- [ ] 补用户模块 create / delete / get / page 用例
+- [x] 补用户模块 create / delete / get / page 用例（39 条）
 - [ ] 接入 GitHub Actions CI（push 自动跑 pytest）
