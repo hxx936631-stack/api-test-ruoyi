@@ -64,7 +64,7 @@ $env:BASE_URL="http://test.xxx.com"; pytest
 - 接口：`BASE_URL`、`TENANT_ID`（默认 1）、`ADMIN_USERNAME`、`ADMIN_PASSWORD`
 - 数据库：`DB_HOST`（默认 127.0.0.1）、`DB_PORT`（3306）、`DB_USER`、`DB_PASSWORD`、`DB_NAME`（ruoyi-vue-pro-jdk8）
 
-## 设计要点（面试要能讲）
+## 设计要点
 
 1. **三层分层** —— 用例层（`test_*.py`）只写调接口和断言；接口层（`api/*_api.py`）管 URL 和参数；基础层（`api/base.py`）管地址、请求头、超时。用例里不出现 URL 和 requests 调用
 2. **token 只登录一次** —— `token` fixture 用 `scope="session"`，整个会话复用，不重复登录
