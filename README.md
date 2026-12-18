@@ -85,15 +85,3 @@ $env:BASE_URL="http://test.xxx.com"; pytest
 | test_dept.py | 部门 | 15 | create 6（成功+回查+查库 / 名称为空 / 名称 31 字 / 父部门不存在 / 同级重名 / 不带 token）；update 2（成功+回查+查库 / 不存在）；delete 3（成功+回查+查库 deleted=1 / 有子部门不能删 / 不存在）；delete-list 1（批量删 2 个+回查）；get 2（存在 / 不存在时 data 为 null）；list 1（按名称模糊查） |
 | test_role.py | 角色 | 18 | create 7（成功+回查+查库 type=2 / 名称为空 / 名称 31 字 / code 为 super_admin / 名称重复 / code 重复 / 不带 token）；update 3（成功+回查+查库 / 不存在 / 系统内置角色 id=1 不可改）；delete 4（成功+回查+查库 deleted=1 / 不存在 / 系统内置角色 id=1 不可删 / 批量删 2 个+回查）；get 2（存在 / 不存在 data 为 null）；page 1（按名称查）；simple-list 1（只含开启状态角色） |
 | test_menu.py | 菜单 | 16 | create 5（成功+回查+查库 / 名称为空 / 父菜单不存在 / 子菜单创建 parentId 正确 / 不带 token）；update 3（成功+回查+查库 / 不存在 / 把自己设为父菜单）；delete 4（成功+回查+查库 deleted=1 / 不存在 / 有子菜单不能删 / 批量删 2 个+回查）；get 2（存在 / 不存在 data 为 null）；list 1（按名称查 + 按状态过滤）；simple-list 1（list-all-simple 与 simple-list 都包含新建启用菜单） |
-
-## 下一步
-
-- [x] 抽出 `api/` 层，把 URL 拼接和请求封装成类
-- [x] 用例扩充到部门模块（15 条）
-- [x] 加数据库校验（pymysql 直查 `system_dept` / `system_role` 表）
-- [x] 用例扩充到角色模块（18 条）
-- [x] 建 git 仓库，按功能分批提交（`22ae386` 初始化 / `dee34d7` 数据库校验 / `27a0d30` README / `f723202` 角色模块）
-- [x] 用例扩充到菜单模块（16 条）
-- [x] 接入 `pytest-html` 报告、推 GitHub 远端
-- [x] 补用户模块 create / delete / get / page 用例（39 条）
-- [ ] 接入 GitHub Actions CI（push 自动跑 pytest）
